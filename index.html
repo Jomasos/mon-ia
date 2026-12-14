@@ -125,12 +125,21 @@
       align-self: flex-end;
     }
     button:disabled { opacity: .35; }
-    select { max-width: 110px; }
-    #nouveau, #reflexion, #voixAuto {
+    select { max-width: 95px; }
+    header h1 { font-size: 18px; }
+    .balise {
+      color: var(--warn);
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 13px;
+      background: #f5a52418;
+      border-radius: 5px;
+      padding: 0 3px;
+    }
+    #nouveau, #reflexion, #voixAuto, #voirBalises {
       background: var(--card); width: 34px; height: 34px; font-size: 16px; border-radius: 10px;
       align-self: center;
     }
-    #reflexion.off, #voixAuto.off { opacity: .35; }
+    #reflexion.off, #voixAuto.off, #voirBalises.off { opacity: .35; }
 
     /* Bouton 🔊 sous chaque réponse */
     .lire {
@@ -167,6 +176,7 @@
     <h1>Mon IA 🤖</h1>
     <select id="modele"></select>
     <button id="voixAuto" title="Lecture automatique des réponses">🔊</button>
+    <button id="voirBalises" title="Afficher / masquer les balises vocales">🏷️</button>
     <button id="reflexion" title="Réflexion activée / désactivée">🧠</button>
     <button id="nouveau" title="Nouvelle conversation">🗑️</button>
   </header>
@@ -237,6 +247,24 @@ Franchement, c'est [emphasis] incroyable ce que tu as fait.`;
     // Cache les balises [émotion] dans le chat (la voix, elle, les reçoit)
     function sansBalises(t) {
       return t.replace(/\[[^\]\n]{1,40}\](?!\()[ \t]*/g, '');
+    }
+
+    // Mode 🏷️ : balises visibles (en couleur) ou masquées
+    let voirBalises = false;
+    try { voirBalises = localStorage.getItem('voirBalises') === 'on'; } catch (e) {}
+
+    function echapper(t) {
+      return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function afficherReponse(bulle, texte) {
+      bulle.dataset.brut = texte;
+      if (voirBalises) {
+        bulle.innerHTML = echapper(texte).replace(/\[[^\]\n]{1,40}\](?!\()/g,
+          m => '<span class="balise">' + m + '</span>');
+      } else {
+        bulle.textContent = sansBalises(texte);
+      }
     }
 
     // ---------- Voix (lecture des réponses, phrase par phrase) ----------
@@ -463,6 +491,19 @@ Franchement, c'est [emphasis] incroyable ce que tu as fait.`;
       ajouterBulle('sys', reflexion ? '🧠 Réflexion activée (plus lent, plus malin)' : '⚡ Réflexion désactivée (réponses rapides)');
     });
 
+    // ---------- Bouton balises (🏷️) ----------
+    const btnBalises = document.getElementById('voirBalises');
+    function majBalises() { btnBalises.classList.toggle('off', !voirBalises); }
+    majBalises();
+    btnBalises.addEventListener('click', () => {
+      voirBalises = !voirBalises;
+      try { localStorage.setItem('voirBalises', voirBalises ? 'on' : 'off'); } catch (e) {}
+      majBalises();
+      // Réaffiche toutes les réponses déjà présentes
+      document.querySelectorAll('.msg.ai[data-brut]').forEach(b => afficherReponse(b, b.dataset.brut));
+      ajouterBulle('sys', voirBalises ? '🏷️ Balises visibles' : '🏷️ Balises masquées');
+    });
+
     // ---------- Bouton lecture auto (🔊) ----------
     const btnVoixAuto = document.getElementById('voixAuto');
     let voixAuto = true;
@@ -602,7 +643,7 @@ Franchement, c'est [emphasis] incroyable ce que tu as fait.`;
             if (bout) {
               reponse += bout;
               bulle.classList.remove('thinking');
-              bulle.textContent = sansBalises(reponse);
+              afficherReponse(bulle, reponse);
 
               // Dès les premiers mots : bouton 🔊 + début de la lecture auto
               if (!boutonLire) {
