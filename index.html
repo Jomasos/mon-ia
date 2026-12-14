@@ -194,27 +194,56 @@
     const MODELE_PAR_DEFAUT = 'gemma4:12b';
     const VOIX = OLLAMA + '/voix/tts';   // serveur voix (Fish Audio) sur ton PC
 
-    // ---------- Voix (lecture des réponses) ----------
+    // ---------- Voix (lecture des réponses, phrase par phrase) ----------
     // On passe par l'AudioContext : une fois "débloqué" par un appui,
     // l'iPhone accepte de jouer le son même s'il arrive quelques secondes après.
     let audioCtx = null;
+    let session = 0;            // change à chaque nouvelle lecture ou arrêt
+    let file = [];              // phrases en attente (promesses d'audio)
+    let lectureActive = false;
+    let fluxTermine = true;     // true quand il n'y aura plus de nouvelles phrases
     let sourceEnCours = null;
     let boutonEnCours = null;
+    let dernierFetch = Promise.resolve();
+    let erreurAffichee = false;
 
     function debloquerAudio() {
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       if (audioCtx.state === 'suspended') audioCtx.resume();
     }
 
+    function finLecture() {
+      if (boutonEnCours) {
+        boutonEnCours.classList.remove('joue');
+        boutonEnCours.textContent = '🔊 Écouter';
+        boutonEnCours = null;
+      }
+    }
+
     function arreterVoix() {
+      session++;
+      file = [];
+      lectureActive = false;
+      fluxTermine = true;
       if (sourceEnCours) { try { sourceEnCours.stop(); } catch (e) {} sourceEnCours = null; }
-      if (boutonEnCours) { boutonEnCours.classList.remove('joue'); boutonEnCours.textContent = '🔊 Écouter'; boutonEnCours = null; }
+      finLecture();
+    }
+
+    // Démarre une nouvelle lecture (les phrases arrivent ensuite avec ajouterPhrase)
+    function nouvelleLecture(bouton) {
+      arreterVoix();
+      debloquerAudio();
+      fluxTermine = false;
+      erreurAffichee = false;
+      boutonEnCours = bouton || null;
+      if (bouton) { bouton.classList.add('joue'); bouton.textContent = '⏹ Stop'; }
     }
 
     // Enlève ce qui ne se lit pas bien à l'oral (markdown, liens, code…)
     function nettoyerPourVoix(t) {
       return t
         .replace(/```[\s\S]*?```/g, ' (bloc de code) ')
+        .replace(/```[\s\S]*/g, ' ')
         .replace(/`([^`]*)`/g, '$1')
         .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
         .replace(/https?:\/\/\S+/g, 'un lien')
@@ -224,44 +253,100 @@
         .trim();
     }
 
-    async function lireTexte(texte, bouton) {
-      arreterVoix();
-      const propre = nettoyerPourVoix(texte);
-      if (!propre) return;
-      debloquerAudio();
-      boutonEnCours = bouton || null;
-      if (bouton) { bouton.classList.add('joue'); bouton.textContent = '⏳ Voix…'; }
-      try {
+    // Découpe un texte en phrases d'au moins 20 caractères.
+    // Renvoie { phrases, reste } ; avec force=true, le reste est aussi renvoyé comme phrase.
+    function decouper(texte, force) {
+      const phrases = [];
+      const re = /[.!?…]+["»)]*\s+|\n+/g;
+      let debut = 0, m;
+      while ((m = re.exec(texte))) {
+        const fin = m.index + m[0].length;
+        const morceau = texte.slice(debut, fin);
+        const blocsCode = (texte.slice(0, fin).match(/```/g) || []).length;
+        if (morceau.trim().length >= 20 && blocsCode % 2 === 0) {
+          phrases.push(morceau);
+          debut = fin;
+        }
+      }
+      let reste = texte.slice(debut);
+      if (force && reste.trim()) { phrases.push(reste); reste = ''; }
+      return { phrases, reste };
+    }
+
+    // Demande l'audio d'une phrase au serveur voix (une demande à la fois, dans l'ordre)
+    function demanderAudio(texte) {
+      const p = dernierFetch.then(async () => {
         const r = await fetch(VOIX, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ texte: propre })
+          body: JSON.stringify({ texte })
         });
         if (!r.ok) throw new Error('Voix : erreur ' + r.status);
         const donnees = await r.arrayBuffer();
-        if (boutonEnCours !== (bouton || null)) return; // une autre lecture a été lancée entre-temps
-        const buffer = await audioCtx.decodeAudioData(donnees);
+        return await audioCtx.decodeAudioData(donnees);
+      });
+      dernierFetch = p.catch(() => {});
+      return p;
+    }
+
+    function ajouterPhrase(texte) {
+      const propre = nettoyerPourVoix(texte);
+      if (!propre) return;
+      const s = session;
+      const p = demanderAudio(propre).catch(e => {
+        if (s === session && !erreurAffichee) {
+          erreurAffichee = true;
+          ajouterBulle('sys', '🔇 ' + e.message + ' (serveur voix lancé sur le PC ?)');
+        }
+        return null;
+      });
+      file.push(p);
+      if (!lectureActive) jouerSuite(s);
+    }
+
+    function finFlux() {
+      fluxTermine = true;
+      if (!lectureActive && file.length === 0) finLecture();
+    }
+
+    function jouerBuffer(buffer) {
+      return new Promise(resolve => {
         const src = audioCtx.createBufferSource();
         src.buffer = buffer;
         src.connect(audioCtx.destination);
-        src.onended = () => { if (sourceEnCours === src) arreterVoix(); };
+        src.onended = () => { if (sourceEnCours === src) sourceEnCours = null; resolve(); };
         sourceEnCours = src;
-        if (bouton) bouton.textContent = '⏹ Stop';
         src.start();
-      } catch (e) {
-        arreterVoix();
-        ajouterBulle('sys', '🔇 ' + e.message + ' (serveur voix lancé sur le PC ?)');
-      }
+      });
     }
 
-    function ajouterBoutonLire(texte, apres) {
+    async function jouerSuite(s) {
+      lectureActive = true;
+      while (file.length) {
+        const buffer = await file.shift();
+        if (s !== session) return;
+        if (buffer) await jouerBuffer(buffer);
+        if (s !== session) return;
+      }
+      lectureActive = false;
+      if (fluxTermine) finLecture();
+    }
+
+    // Relire une réponse entière (bouton "🔊 Écouter")
+    function lireTexte(texte, bouton) {
+      nouvelleLecture(bouton);
+      for (const p of decouper(texte, true).phrases) ajouterPhrase(p);
+      finFlux();
+    }
+
+    function ajouterBoutonLire(texteFn, apres) {
       const b = document.createElement('button');
       b.className = 'lire';
       b.textContent = '🔊 Écouter';
       b.addEventListener('click', () => {
         debloquerAudio();
         if (boutonEnCours === b) arreterVoix();
-        else lireTexte(texte, b);
+        else lireTexte(texteFn(), b);
       });
       apres.after(b);
       return b;
@@ -397,6 +482,9 @@
       let reponse = '';
       let pensee = '';
       let blocPensee = null;
+      let boutonLire = null;   // bouton 🔊 de cette réponse
+      let aLire = '';          // texte reçu pas encore envoyé à la voix
+      const voixActive = () => voixAuto && boutonLire && boutonEnCours === boutonLire;
       const debut = Date.now();
 
       // Compteur de secondes pendant que l'IA réfléchit
@@ -466,6 +554,19 @@
               reponse += bout;
               bulle.classList.remove('thinking');
               bulle.textContent = reponse;
+
+              // Dès les premiers mots : bouton 🔊 + début de la lecture auto
+              if (!boutonLire) {
+                boutonLire = ajouterBoutonLire(() => reponse, bulle);
+                if (voixAuto) nouvelleLecture(boutonLire);
+              }
+              // Chaque phrase terminée part tout de suite en voix
+              if (voixActive()) {
+                aLire += bout;
+                const d = decouper(aLire, false);
+                aLire = d.reste;
+                for (const p of d.phrases) ajouterPhrase(p);
+              }
               defiler();
             }
           }
@@ -474,16 +575,18 @@
         historique.push({ role: 'assistant', content: reponse });
         if (!reponse) {
           bulle.textContent = '(réponse vide)';
-        } else {
-          const b = ajouterBoutonLire(reponse, bulle);
-          defiler();
-          if (voixAuto) lireTexte(reponse, b);
+        } else if (voixActive()) {
+          // Envoie la dernière phrase et signale que c'est fini
+          for (const p of decouper(aLire, true).phrases) ajouterPhrase(p);
+          aLire = '';
+          finFlux();
         }
       } catch (err) {
         bulle.classList.remove('thinking');
         bulle.className = 'msg sys';
         bulle.textContent = '⚠️ ' + err.message;
         historique.pop(); // retire le message qui a échoué
+        if (voixActive()) finFlux();
         verifierIA();
       } finally {
         clearInterval(chrono);
