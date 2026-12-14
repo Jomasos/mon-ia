@@ -154,6 +154,10 @@
     }
     .lire.joue { color: var(--accent); }
 
+    /* Bouton micro */
+    #micro { background: var(--card); }
+    #micro.rec { background: var(--err); animation: pulse 1s infinite; }
+
     /* Bloc de réflexion de l'IA */
     .pensee {
       align-self: flex-start;
@@ -195,6 +199,7 @@
 
   <form id="form">
     <textarea id="saisie" rows="1" placeholder="Message…"></textarea>
+    <button id="micro" type="button" title="Parler">🎤</button>
     <button id="envoyer" type="submit" disabled>↑</button>
   </form>
 
@@ -687,6 +692,107 @@ Franchement, c'est [emphasis] incroyable ce que tu as fait.`;
         enCours = false;
         majBouton();
       }
+    });
+
+    // ---------- Micro (🎤 → Whisper sur ton PC) ----------
+    const btnMicro = document.getElementById('micro');
+    const STT = OLLAMA + '/voix/stt';
+    let enregistreur = null;
+    let morceauxAudio = [];
+    let fluxMicro = null;
+    let debutEnr = 0;
+    let chronoEnr = null;
+    const placeholderNormal = saisie.placeholder;
+
+    // Phrases que Whisper "invente" parfois quand il n'entend que du silence
+    const HALLUCINATIONS = /sous-titr|amara\.org|merci d'avoir regardé|abonnez-vous/i;
+
+    function typeAudioSupporte() {
+      if (!window.MediaRecorder) return '';
+      for (const t of ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm']) {
+        if (MediaRecorder.isTypeSupported(t)) return t;
+      }
+      return '';
+    }
+
+    function finEnregistrementUI() {
+      clearInterval(chronoEnr);
+      btnMicro.classList.remove('rec');
+      btnMicro.textContent = '🎤';
+      saisie.placeholder = placeholderNormal;
+    }
+
+    async function demarrerEnregistrement() {
+      try {
+        fluxMicro = await navigator.mediaDevices.getUserMedia({ audio: true });
+      } catch (e) {
+        ajouterBulle('sys', '🎤 Accès au micro refusé (' + e.message + ')');
+        return;
+      }
+      const type = typeAudioSupporte();
+      enregistreur = new MediaRecorder(fluxMicro, type ? { mimeType: type } : undefined);
+      morceauxAudio = [];
+      enregistreur.ondataavailable = e => { if (e.data && e.data.size) morceauxAudio.push(e.data); };
+      enregistreur.onstop = envoyerEnregistrement;
+      enregistreur.start();
+      debutEnr = Date.now();
+      btnMicro.classList.add('rec');
+      btnMicro.textContent = '⏹';
+      saisie.placeholder = '🎙️ Je t\'écoute… appuie sur ⏹ pour envoyer';
+      chronoEnr = setInterval(() => {
+        saisie.placeholder = '🎙️ Je t\'écoute… ' + Math.round((Date.now() - debutEnr) / 1000) + ' s (⏹ pour envoyer)';
+      }, 1000);
+    }
+
+    async function envoyerEnregistrement() {
+      if (fluxMicro) fluxMicro.getTracks().forEach(t => t.stop());
+      finEnregistrementUI();
+      const type = (enregistreur.mimeType || 'audio/mp4').split(';')[0];
+      const audio = new Blob(morceauxAudio, { type });
+      if (Date.now() - debutEnr < 600 || audio.size < 1000) {
+        ajouterBulle('sys', '🎤 Trop court, réessaie');
+        return;
+      }
+
+      btnMicro.textContent = '⏳';
+      btnMicro.disabled = true;
+      saisie.placeholder = '✍️ Transcription…';
+      try {
+        const r = await fetch(STT, {
+          method: 'POST',
+          headers: { 'Content-Type': type },
+          body: audio
+        });
+        if (!r.ok) throw new Error('erreur ' + r.status);
+        const { texte } = await r.json();
+        if (!texte || HALLUCINATIONS.test(texte)) {
+          ajouterBulle('sys', '🎤 Je n\'ai rien entendu, réessaie');
+          return;
+        }
+        // Envoie directement le texte reconnu à l'IA
+        saisie.value = texte;
+        majBouton();
+        if (form.requestSubmit) form.requestSubmit();
+        else form.dispatchEvent(new Event('submit', { cancelable: true }));
+      } catch (e) {
+        ajouterBulle('sys', '🎤 Transcription impossible : ' + e.message + ' (serveur voix lancé sur le PC ?)');
+      } finally {
+        btnMicro.textContent = '🎤';
+        btnMicro.disabled = false;
+        saisie.placeholder = placeholderNormal;
+      }
+    }
+
+    btnMicro.addEventListener('click', () => {
+      debloquerAudio();
+      if (enregistreur && enregistreur.state === 'recording') {
+        enregistreur.stop();
+        return;
+      }
+      if (enCours) return;
+      if (!enLigne) { ajouterBulle('sys', '🎤 L\'IA est injoignable pour l\'instant'); return; }
+      arreterVoix();
+      demarrerEnregistrement();
     });
 
     // ---------- Nouvelle conversation ----------
