@@ -285,6 +285,21 @@ Franchement, c'est [emphasis] incroyable ce que tu as fait.`;
     let dernierFetch = Promise.resolve();
     let erreurAffichee = false;
 
+    // ⏱️ Chronomètre de chaque échange
+    let mesure = null;        // { debut, premierMot, son, stt, sttServeur }
+    let mesureSTT = null;     // temps de transcription du dernier message vocal
+    function afficherMesure() {
+      if (!mesure || mesure.affichee) return;
+      mesure.affichee = true;
+      const s = ms => (ms / 1000).toFixed(1) + ' s';
+      const parts = [];
+      if (mesure.stt != null) parts.push('🎤 ' + s(mesure.stt) + ' (Whisper ' + mesure.sttServeur.toFixed(1) + ' s)');
+      if (mesure.premierMot != null) parts.push('🤖 ' + s(mesure.premierMot));
+      if (mesure.son != null) parts.push('🔊 ' + s(mesure.son - (mesure.premierMot || 0)));
+      if (mesure.son != null) parts.push('total ' + s(mesure.son + (mesure.stt || 0)));
+      if (parts.length) ajouterBulle('sys', '⏱️ ' + parts.join(' · '));
+    }
+
     function debloquerAudio() {
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       if (audioCtx.state === 'suspended') audioCtx.resume();
@@ -395,6 +410,7 @@ Franchement, c'est [emphasis] incroyable ce que tu as fait.`;
         src.onended = () => { if (sourceEnCours === src) sourceEnCours = null; resolve(); };
         sourceEnCours = src;
         src.start();
+        if (mesure && mesure.son == null) { mesure.son = Date.now() - mesure.debut; afficherMesure(); }
       });
     }
 
@@ -561,6 +577,8 @@ Franchement, c'est [emphasis] incroyable ce que tu as fait.`;
       if (!texte || !enLigne || enCours) return;
       debloquerAudio();   // l'appui sur "envoyer" autorise le son pour la suite
       arreterVoix();
+      mesure = { debut: Date.now(), ...(mesureSTT || {}) };
+      mesureSTT = null;
 
       saisie.value = '';
       saisie.style.height = 'auto';
@@ -651,6 +669,7 @@ Franchement, c'est [emphasis] incroyable ce que tu as fait.`;
               afficherReponse(bulle, reponse);
 
               // Dès les premiers mots : bouton 🔊 + début de la lecture auto
+              if (mesure && mesure.premierMot == null) mesure.premierMot = Date.now() - mesure.debut;
               if (!boutonLire) {
                 boutonLire = ajouterBoutonLire(() => reponse, bulle);
                 if (voixAuto) nouvelleLecture(boutonLire);
@@ -675,6 +694,8 @@ Franchement, c'est [emphasis] incroyable ce que tu as fait.`;
           for (const p of decouper(aLire, true).phrases) ajouterPhrase(p);
           aLire = '';
           finFlux();
+        } else {
+          afficherMesure();
         }
       } catch (err) {
         bulle.classList.remove('thinking');
@@ -758,13 +779,15 @@ Franchement, c'est [emphasis] incroyable ce que tu as fait.`;
       btnMicro.disabled = true;
       saisie.placeholder = '✍️ Transcription…';
       try {
+        const t0 = Date.now();
         const r = await fetch(STT, {
           method: 'POST',
           headers: { 'Content-Type': type },
           body: audio
         });
         if (!r.ok) throw new Error('erreur ' + r.status);
-        const { texte } = await r.json();
+        const { texte, duree } = await r.json();
+        mesureSTT = { stt: Date.now() - t0, sttServeur: duree || 0 };
         if (!texte || HALLUCINATIONS.test(texte)) {
           ajouterBulle('sys', '🎤 Je n\'ai rien entendu, réessaie');
           return;
