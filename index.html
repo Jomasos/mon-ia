@@ -125,11 +125,25 @@
       align-self: flex-end;
     }
     button:disabled { opacity: .35; }
-    #nouveau, #reflexion {
+    select { max-width: 110px; }
+    #nouveau, #reflexion, #voixAuto {
       background: var(--card); width: 34px; height: 34px; font-size: 16px; border-radius: 10px;
       align-self: center;
     }
-    #reflexion.off { opacity: .35; }
+    #reflexion.off, #voixAuto.off { opacity: .35; }
+
+    /* Bouton 🔊 sous chaque réponse */
+    .lire {
+      align-self: flex-start;
+      background: none;
+      width: auto; height: auto;
+      border-radius: 8px;
+      font-size: 13px;
+      color: var(--muted);
+      padding: 2px 6px;
+      margin-top: -4px;
+    }
+    .lire.joue { color: var(--accent); }
 
     /* Bloc de réflexion de l'IA */
     .pensee {
@@ -152,6 +166,7 @@
   <header>
     <h1>Mon IA 🤖</h1>
     <select id="modele"></select>
+    <button id="voixAuto" title="Lecture automatique des réponses">🔊</button>
     <button id="reflexion" title="Réflexion activée / désactivée">🧠</button>
     <button id="nouveau" title="Nouvelle conversation">🗑️</button>
   </header>
@@ -177,6 +192,80 @@
     // ⚙️ Adresse de ton IA (Tailscale + HTTPS)
     const OLLAMA = 'https://starkiller.tailb063e7.ts.net';
     const MODELE_PAR_DEFAUT = 'gemma4:12b';
+    const VOIX = OLLAMA + '/voix/tts';   // serveur voix (Fish Audio) sur ton PC
+
+    // ---------- Voix (lecture des réponses) ----------
+    // On passe par l'AudioContext : une fois "débloqué" par un appui,
+    // l'iPhone accepte de jouer le son même s'il arrive quelques secondes après.
+    let audioCtx = null;
+    let sourceEnCours = null;
+    let boutonEnCours = null;
+
+    function debloquerAudio() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function arreterVoix() {
+      if (sourceEnCours) { try { sourceEnCours.stop(); } catch (e) {} sourceEnCours = null; }
+      if (boutonEnCours) { boutonEnCours.classList.remove('joue'); boutonEnCours.textContent = '🔊 Écouter'; boutonEnCours = null; }
+    }
+
+    // Enlève ce qui ne se lit pas bien à l'oral (markdown, liens, code…)
+    function nettoyerPourVoix(t) {
+      return t
+        .replace(/```[\s\S]*?```/g, ' (bloc de code) ')
+        .replace(/`([^`]*)`/g, '$1')
+        .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
+        .replace(/https?:\/\/\S+/g, 'un lien')
+        .replace(/[*_#>|~]/g, '')
+        .replace(/\n{2,}/g, '. ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    async function lireTexte(texte, bouton) {
+      arreterVoix();
+      const propre = nettoyerPourVoix(texte);
+      if (!propre) return;
+      debloquerAudio();
+      boutonEnCours = bouton || null;
+      if (bouton) { bouton.classList.add('joue'); bouton.textContent = '⏳ Voix…'; }
+      try {
+        const r = await fetch(VOIX, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ texte: propre })
+        });
+        if (!r.ok) throw new Error('Voix : erreur ' + r.status);
+        const donnees = await r.arrayBuffer();
+        if (boutonEnCours !== (bouton || null)) return; // une autre lecture a été lancée entre-temps
+        const buffer = await audioCtx.decodeAudioData(donnees);
+        const src = audioCtx.createBufferSource();
+        src.buffer = buffer;
+        src.connect(audioCtx.destination);
+        src.onended = () => { if (sourceEnCours === src) arreterVoix(); };
+        sourceEnCours = src;
+        if (bouton) bouton.textContent = '⏹ Stop';
+        src.start();
+      } catch (e) {
+        arreterVoix();
+        ajouterBulle('sys', '🔇 ' + e.message + ' (serveur voix lancé sur le PC ?)');
+      }
+    }
+
+    function ajouterBoutonLire(texte, apres) {
+      const b = document.createElement('button');
+      b.className = 'lire';
+      b.textContent = '🔊 Écouter';
+      b.addEventListener('click', () => {
+        debloquerAudio();
+        if (boutonEnCours === b) arreterVoix();
+        else lireTexte(texte, b);
+      });
+      apres.after(b);
+      return b;
+    }
 
     const chat = document.getElementById('chat');
     const vide = document.getElementById('vide');
@@ -244,6 +333,21 @@
       ajouterBulle('sys', reflexion ? '🧠 Réflexion activée (plus lent, plus malin)' : '⚡ Réflexion désactivée (réponses rapides)');
     });
 
+    // ---------- Bouton lecture auto (🔊) ----------
+    const btnVoixAuto = document.getElementById('voixAuto');
+    let voixAuto = true;
+    try { voixAuto = localStorage.getItem('voixAuto') !== 'off'; } catch (e) {}
+    function majVoixAuto() { btnVoixAuto.classList.toggle('off', !voixAuto); }
+    majVoixAuto();
+    btnVoixAuto.addEventListener('click', () => {
+      debloquerAudio();
+      voixAuto = !voixAuto;
+      if (!voixAuto) arreterVoix();
+      try { localStorage.setItem('voixAuto', voixAuto ? 'on' : 'off'); } catch (e) {}
+      majVoixAuto();
+      ajouterBulle('sys', voixAuto ? '🔊 Lecture automatique activée' : '🔇 Lecture automatique désactivée');
+    });
+
     selModele.addEventListener('change', () => {
       try { localStorage.setItem('modele', selModele.value); } catch (e) {}
     });
@@ -279,6 +383,8 @@
       e.preventDefault();
       const texte = saisie.value.trim();
       if (!texte || !enLigne || enCours) return;
+      debloquerAudio();   // l'appui sur "envoyer" autorise le son pour la suite
+      arreterVoix();
 
       saisie.value = '';
       saisie.style.height = 'auto';
@@ -366,7 +472,13 @@
         }
 
         historique.push({ role: 'assistant', content: reponse });
-        if (!reponse) bulle.textContent = '(réponse vide)';
+        if (!reponse) {
+          bulle.textContent = '(réponse vide)';
+        } else {
+          const b = ajouterBoutonLire(reponse, bulle);
+          defiler();
+          if (voixAuto) lireTexte(reponse, b);
+        }
       } catch (err) {
         bulle.classList.remove('thinking');
         bulle.className = 'msg sys';
@@ -387,6 +499,7 @@
     // ---------- Nouvelle conversation ----------
     document.getElementById('nouveau').addEventListener('click', () => {
       if (enCours) return;
+      arreterVoix();
       historique = [];
       chat.innerHTML = '';
       ajouterBulle('sys', 'Nouvelle conversation');
