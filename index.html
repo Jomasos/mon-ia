@@ -125,15 +125,34 @@
       align-self: flex-end;
     }
     button:disabled { opacity: .35; }
-    #nouveau {
+    #nouveau, #reflexion {
       background: var(--card); width: 34px; height: 34px; font-size: 16px; border-radius: 10px;
+      align-self: center;
     }
+    #reflexion.off { opacity: .35; }
+
+    /* Bloc de réflexion de l'IA */
+    .pensee {
+      align-self: flex-start;
+      max-width: 85%;
+      font-size: 13px;
+      color: var(--muted);
+      border-left: 2px solid #ffffff20;
+      padding: 2px 0 2px 10px;
+      white-space: pre-wrap;
+      max-height: 90px;
+      overflow: hidden;
+      position: relative;
+    }
+    .pensee.ouverte { max-height: none; }
+    .pensee .titre { font-style: italic; margin-bottom: 4px; }
   </style>
 </head>
 <body>
   <header>
     <h1>Mon IA 🤖</h1>
     <select id="modele"></select>
+    <button id="reflexion" title="Réflexion activée / désactivée">🧠</button>
     <button id="nouveau" title="Nouvelle conversation">🗑️</button>
   </header>
   <div class="status" style="padding: 6px 16px 0;">
@@ -210,6 +229,21 @@
       if (choix) selModele.value = choix;
     }
 
+    // ---------- Bouton réflexion (🧠) ----------
+    const btnReflexion = document.getElementById('reflexion');
+    let reflexion = true;
+    try { reflexion = localStorage.getItem('reflexion') !== 'off'; } catch (e) {}
+    function majReflexion() {
+      btnReflexion.classList.toggle('off', !reflexion);
+    }
+    majReflexion();
+    btnReflexion.addEventListener('click', () => {
+      reflexion = !reflexion;
+      try { localStorage.setItem('reflexion', reflexion ? 'on' : 'off'); } catch (e) {}
+      majReflexion();
+      ajouterBulle('sys', reflexion ? '🧠 Réflexion activée (plus lent, plus malin)' : '⚡ Réflexion désactivée (réponses rapides)');
+    });
+
     selModele.addEventListener('change', () => {
       try { localStorage.setItem('modele', selModele.value); } catch (e) {}
     });
@@ -255,17 +289,33 @@
       majBouton();
       const bulle = ajouterBulle('ai thinking', 'Réfléchit…');
       let reponse = '';
+      let pensee = '';
+      let blocPensee = null;
+      const debut = Date.now();
 
-      try {
-        const r = await fetch(OLLAMA + '/api/chat', {
+      // Compteur de secondes pendant que l'IA réfléchit
+      const chrono = setInterval(() => {
+        if (!reponse) bulle.textContent = 'Réfléchit… ' + Math.round((Date.now() - debut) / 1000) + ' s';
+      }, 1000);
+
+      async function requete(avecOptionReflexion) {
+        const corps = { model: selModele.value, messages: historique, stream: true };
+        if (avecOptionReflexion) corps.think = reflexion;
+        return fetch(OLLAMA + '/api/chat', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            model: selModele.value,
-            messages: historique,
-            stream: true
-          })
+          body: JSON.stringify(corps)
         });
+      }
+
+      try {
+        let r = await requete(true);
+        // Certains modèles ne gèrent pas l'option de réflexion : on réessaie sans
+        if (!r.ok) {
+          const txt = await r.text();
+          if (/think/i.test(txt)) r = await requete(false);
+          else throw new Error('Erreur ' + r.status + ' : ' + txt);
+        }
         if (!r.ok) throw new Error('Erreur ' + r.status + ' : ' + await r.text());
 
         // Lecture de la réponse au fur et à mesure (une ligne JSON par morceau)
@@ -283,6 +333,28 @@
             if (!ligne.trim()) continue;
             const morceau = JSON.parse(ligne);
             if (morceau.error) throw new Error(morceau.error);
+
+            // Réflexion de l'IA, affichée en petit au-dessus de la réponse
+            const bouPensee = morceau.message?.thinking || '';
+            if (bouPensee) {
+              pensee += bouPensee;
+              if (!blocPensee) {
+                blocPensee = document.createElement('div');
+                blocPensee.className = 'pensee';
+                blocPensee.innerHTML = '<div class="titre">💭 Réflexion (touche pour tout voir)</div><div class="corps"></div>';
+                blocPensee.onclick = () => {
+                  blocPensee.classList.toggle('ouverte');
+                  blocPensee.querySelector('.corps').textContent =
+                    blocPensee.classList.contains('ouverte') ? pensee : pensee.slice(-300);
+                };
+                chat.insertBefore(blocPensee, bulle);
+              }
+              const corps = blocPensee.querySelector('.corps');
+              // Tant que c'est replié, on montre la fin de la réflexion
+              corps.textContent = blocPensee.classList.contains('ouverte') ? pensee : pensee.slice(-300);
+              defiler();
+            }
+
             const bout = morceau.message?.content || '';
             if (bout) {
               reponse += bout;
@@ -302,6 +374,11 @@
         historique.pop(); // retire le message qui a échoué
         verifierIA();
       } finally {
+        clearInterval(chrono);
+        if (blocPensee) {
+          const s = Math.round((Date.now() - debut) / 1000);
+          blocPensee.querySelector('.titre').textContent = '💭 A réfléchi ' + s + ' s (touche pour tout voir)';
+        }
         enCours = false;
         majBouton();
       }
