@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Mon IA">
+  <meta name="theme-color" content="#0f1115">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="manifest" href="manifest.json">
+
+  <title>Mon IA</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --card: #1a1d24;
+      --card2: #232733;
+      --text: #e8eaed;
+      --muted: #8b919c;
+      --accent: #4f8cff;
+      --ok: #3ecf8e;
+      --warn: #f5a524;
+      --err: #ff5d5d;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    /* En-tête */
+    header {
+      padding: calc(env(safe-area-inset-top) + 10px) 16px 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid #ffffff10;
+    }
+    header h1 { font-size: 20px; font-weight: 700; flex: 1; }
+    .status {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 13px; color: var(--muted);
+    }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
+    .dot.ok { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+    .dot.wait { background: var(--warn); animation: pulse 1s infinite; }
+    .dot.err { background: var(--err); }
+    @keyframes pulse { 50% { opacity: .3; } }
+
+    select {
+      background: var(--card); color: var(--text);
+      border: 1px solid #ffffff15; border-radius: 10px;
+      padding: 6px 8px; font-size: 13px; max-width: 140px;
+    }
+
+    /* Messages */
+    #chat {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .msg {
+      max-width: 85%;
+      padding: 10px 14px;
+      border-radius: 18px;
+      font-size: 16px;
+      line-height: 1.4;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      -webkit-user-select: text;
+      user-select: text;
+    }
+    .msg.user { align-self: flex-end; background: var(--accent); color: white; border-bottom-right-radius: 6px; }
+    .msg.ai   { align-self: flex-start; background: var(--card2); border-bottom-left-radius: 6px; }
+    .msg.ai.thinking { color: var(--muted); font-style: italic; }
+    .msg.sys  { align-self: center; background: none; color: var(--muted); font-size: 13px; text-align: center; }
+
+    .empty {
+      margin: auto; text-align: center; color: var(--muted); font-size: 15px; line-height: 1.6;
+    }
+    .empty .big { font-size: 48px; }
+
+    /* Zone de saisie */
+    form {
+      display: flex;
+      gap: 8px;
+      padding: 10px 12px calc(env(safe-area-inset-bottom) + 10px);
+      border-top: 1px solid #ffffff10;
+      background: var(--bg);
+    }
+    textarea {
+      flex: 1;
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid #ffffff15;
+      border-radius: 20px;
+      padding: 10px 14px;
+      font-size: 16px; /* 16px minimum : évite le zoom auto de l'iPhone */
+      font-family: inherit;
+      resize: none;
+      max-height: 120px;
+      outline: none;
+    }
+    button {
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: 50%;
+      width: 42px; height: 42px;
+      font-size: 20px;
+      flex-shrink: 0;
+      align-self: flex-end;
+    }
+    button:disabled { opacity: .35; }
+    #nouveau {
+      background: var(--card); width: 34px; height: 34px; font-size: 16px; border-radius: 10px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Mon IA 🤖</h1>
+    <select id="modele"></select>
+    <button id="nouveau" title="Nouvelle conversation">🗑️</button>
+  </header>
+  <div class="status" style="padding: 6px 16px 0;">
+    <span id="dot" class="dot wait"></span>
+    <span id="statusTxt">Connexion à l'IA…</span>
+  </div>
+
+  <div id="chat">
+    <div class="empty" id="vide">
+      <div class="big">🤖</div>
+      Pose une question à ton IA.<br>
+      Elle tourne sur ton PC, chez toi.
+    </div>
+  </div>
+
+  <form id="form">
+    <textarea id="saisie" rows="1" placeholder="Message…"></textarea>
+    <button id="envoyer" type="submit" disabled>↑</button>
+  </form>
+
+  <script>
+    // ⚙️ Adresse de ton IA (Tailscale + HTTPS)
+    const OLLAMA = 'https://starkiller.tailb063e7.ts.net';
+    const MODELE_PAR_DEFAUT = 'gemma4:12b';
+
+    const chat = document.getElementById('chat');
+    const vide = document.getElementById('vide');
+    const form = document.getElementById('form');
+    const saisie = document.getElementById('saisie');
+    const btnEnvoyer = document.getElementById('envoyer');
+    const selModele = document.getElementById('modele');
+    const dot = document.getElementById('dot');
+    const statusTxt = document.getElementById('statusTxt');
+
+    let historique = [];      // messages envoyés à l'IA
+    let enLigne = false;
+    let enCours = false;
+
+    // ---------- Statut de l'IA ----------
+    function setStatus(etat, texte) {
+      dot.className = 'dot ' + etat;
+      statusTxt.textContent = texte;
+    }
+
+    async function verifierIA() {
+      try {
+        const r = await fetch(OLLAMA + '/api/tags', { cache: 'no-store' });
+        if (!r.ok) throw new Error(r.status);
+        const data = await r.json();
+        remplirModeles(data.models || []);
+        enLigne = true;
+        setStatus('ok', 'IA prête');
+      } catch (e) {
+        enLigne = false;
+        setStatus('err', 'IA injoignable (PC éteint ou Tailscale coupé ?)');
+      }
+      majBouton();
+    }
+
+    function remplirModeles(models) {
+      const noms = models.map(m => m.name).sort();
+      const actuel = selModele.value;
+      if (noms.join() === [...selModele.options].map(o => o.value).join()) return;
+
+      selModele.innerHTML = '';
+      for (const n of noms) {
+        const o = document.createElement('option');
+        o.value = n; o.textContent = n;
+        selModele.appendChild(o);
+      }
+      let choix = actuel;
+      try { choix = choix || localStorage.getItem('modele'); } catch (e) {}
+      if (!noms.includes(choix)) choix = noms.includes(MODELE_PAR_DEFAUT) ? MODELE_PAR_DEFAUT : noms[0];
+      if (choix) selModele.value = choix;
+    }
+
+    selModele.addEventListener('change', () => {
+      try { localStorage.setItem('modele', selModele.value); } catch (e) {}
+    });
+
+    // ---------- Affichage ----------
+    function ajouterBulle(classe, texte) {
+      if (vide) vide.remove();
+      const div = document.createElement('div');
+      div.className = 'msg ' + classe;
+      div.textContent = texte;
+      chat.appendChild(div);
+      defiler();
+      return div;
+    }
+
+    function defiler() {
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    function majBouton() {
+      btnEnvoyer.disabled = !enLigne || enCours || !saisie.value.trim();
+    }
+
+    // Agrandit la zone de saisie selon le texte
+    saisie.addEventListener('input', () => {
+      saisie.style.height = 'auto';
+      saisie.style.height = saisie.scrollHeight + 'px';
+      majBouton();
+    });
+
+    // ---------- Envoi d'un message ----------
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const texte = saisie.value.trim();
+      if (!texte || !enLigne || enCours) return;
+
+      saisie.value = '';
+      saisie.style.height = 'auto';
+      ajouterBulle('user', texte);
+      historique.push({ role: 'user', content: texte });
+
+      enCours = true;
+      majBouton();
+      const bulle = ajouterBulle('ai thinking', 'Réfléchit…');
+      let reponse = '';
+
+      try {
+        const r = await fetch(OLLAMA + '/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            model: selModele.value,
+            messages: historique,
+            stream: true
+          })
+        });
+        if (!r.ok) throw new Error('Erreur ' + r.status + ' : ' + await r.text());
+
+        // Lecture de la réponse au fur et à mesure (une ligne JSON par morceau)
+        const lecteur = r.body.getReader();
+        const decodeur = new TextDecoder();
+        let tampon = '';
+
+        while (true) {
+          const { value, done } = await lecteur.read();
+          if (done) break;
+          tampon += decodeur.decode(value, { stream: true });
+          const lignes = tampon.split('\n');
+          tampon = lignes.pop();
+          for (const ligne of lignes) {
+            if (!ligne.trim()) continue;
+            const morceau = JSON.parse(ligne);
+            if (morceau.error) throw new Error(morceau.error);
+            const bout = morceau.message?.content || '';
+            if (bout) {
+              reponse += bout;
+              bulle.classList.remove('thinking');
+              bulle.textContent = reponse;
+              defiler();
+            }
+          }
+        }
+
+        historique.push({ role: 'assistant', content: reponse });
+        if (!reponse) bulle.textContent = '(réponse vide)';
+      } catch (err) {
+        bulle.classList.remove('thinking');
+        bulle.className = 'msg sys';
+        bulle.textContent = '⚠️ ' + err.message;
+        historique.pop(); // retire le message qui a échoué
+        verifierIA();
+      } finally {
+        enCours = false;
+        majBouton();
+      }
+    });
+
+    // ---------- Nouvelle conversation ----------
+    document.getElementById('nouveau').addEventListener('click', () => {
+      if (enCours) return;
+      historique = [];
+      chat.innerHTML = '';
+      ajouterBulle('sys', 'Nouvelle conversation');
+    });
+
+    // ---------- Démarrage ----------
+    verifierIA();
+    setInterval(() => { if (!enCours) verifierIA(); }, 10000);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) verifierIA();
+    });
+  </script>
+</body>
+</html>
