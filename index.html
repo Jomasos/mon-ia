@@ -35,158 +35,149 @@
       flex-direction: column;
       height: 100dvh;
       overflow: hidden;
+      -webkit-tap-highlight-color: transparent;
     }
-
-    /* En-tête */
-    header {
-      padding: calc(env(safe-area-inset-top) + 10px) 16px 10px;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      border-bottom: 1px solid #ffffff10;
-    }
-    header h1 { font-size: 20px; font-weight: 700; flex: 1; }
-    .status {
-      display: flex; align-items: center; gap: 6px;
-      font-size: 13px; color: var(--muted);
-    }
-    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
-    .dot.ok { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
-    .dot.wait { background: var(--warn); animation: pulse 1s infinite; }
-    .dot.err { background: var(--err); }
+    button { font-family: inherit; cursor: pointer; }
     @keyframes pulse { 50% { opacity: .3; } }
 
+    /* ---------- En-tête ---------- */
+    header {
+      padding: calc(env(safe-area-inset-top) + 10px) 14px 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    header h1 { font-size: 18px; font-weight: 700; flex: 1; white-space: nowrap; }
     select {
       background: var(--card); color: var(--text);
       border: 1px solid #ffffff15; border-radius: 10px;
-      padding: 6px 8px; font-size: 13px; max-width: 140px;
+      padding: 6px 8px; font-size: 13px; max-width: 105px;
     }
+    .outil {
+      background: var(--card); color: white; border: none;
+      width: 34px; height: 34px; font-size: 16px; border-radius: 10px; flex-shrink: 0;
+    }
+    .outil.off { opacity: .35; }
 
-    /* Messages */
+    /* Barre des modes + statut */
+    .barre {
+      display: flex; align-items: center; gap: 10px;
+      padding: 0 14px 10px;
+      border-bottom: 1px solid #ffffff10;
+    }
+    .modes {
+      display: flex; background: var(--card); border-radius: 12px; padding: 3px; gap: 2px;
+    }
+    .modes button {
+      background: none; border: none; color: var(--muted);
+      padding: 6px 10px; border-radius: 9px; font-size: 13px; font-weight: 600;
+    }
+    .modes button.actif { background: var(--card2); color: var(--text); }
+    .status { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); min-width: 0; }
+    .status span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); flex-shrink: 0; }
+    .dot.ok { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+    .dot.wait { background: var(--warn); animation: pulse 1s infinite; }
+    .dot.err { background: var(--err); }
+
+    /* ---------- Messages ---------- */
     #chat {
-      flex: 1;
-      overflow-y: auto;
-      -webkit-overflow-scrolling: touch;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
+      flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch;
+      padding: 16px; display: flex; flex-direction: column; gap: 10px;
     }
     .msg {
-      max-width: 85%;
-      padding: 10px 14px;
-      border-radius: 18px;
-      font-size: 16px;
-      line-height: 1.4;
-      white-space: pre-wrap;
-      word-wrap: break-word;
-      -webkit-user-select: text;
-      user-select: text;
+      max-width: 85%; padding: 10px 14px; border-radius: 18px;
+      font-size: 16px; line-height: 1.4; white-space: pre-wrap; word-wrap: break-word;
+      -webkit-user-select: text; user-select: text;
     }
     .msg.user { align-self: flex-end; background: var(--accent); color: white; border-bottom-right-radius: 6px; }
     .msg.ai   { align-self: flex-start; background: var(--card2); border-bottom-left-radius: 6px; }
     .msg.ai.thinking { color: var(--muted); font-style: italic; }
     .msg.sys  { align-self: center; background: none; color: var(--muted); font-size: 13px; text-align: center; }
-
-    .empty {
-      margin: auto; text-align: center; color: var(--muted); font-size: 15px; line-height: 1.6;
-    }
+    .empty { margin: auto; text-align: center; color: var(--muted); font-size: 15px; line-height: 1.6; }
     .empty .big { font-size: 48px; }
 
-    /* Zone de saisie */
-    form {
-      display: flex;
-      gap: 8px;
-      padding: 10px 12px calc(env(safe-area-inset-bottom) + 10px);
-      border-top: 1px solid #ffffff10;
-      background: var(--bg);
-    }
-    textarea {
-      flex: 1;
-      background: var(--card);
-      color: var(--text);
-      border: 1px solid #ffffff15;
-      border-radius: 20px;
-      padding: 10px 14px;
-      font-size: 16px; /* 16px minimum : évite le zoom auto de l'iPhone */
-      font-family: inherit;
-      resize: none;
-      max-height: 120px;
-      outline: none;
-    }
-    button {
-      background: var(--accent);
-      color: white;
-      border: none;
-      border-radius: 50%;
-      width: 42px; height: 42px;
-      font-size: 20px;
-      flex-shrink: 0;
-      align-self: flex-end;
-    }
-    button:disabled { opacity: .35; }
-    select { max-width: 95px; }
-    header h1 { font-size: 18px; }
     .balise {
-      color: var(--warn);
-      font-family: ui-monospace, Menlo, monospace;
-      font-size: 13px;
-      background: #f5a52418;
-      border-radius: 5px;
-      padding: 0 3px;
+      color: var(--warn); font-family: ui-monospace, Menlo, monospace; font-size: 13px;
+      background: #f5a52418; border-radius: 5px; padding: 0 3px;
     }
-    #nouveau, #reflexion, #voixAuto, #voirBalises {
-      background: var(--card); width: 34px; height: 34px; font-size: 16px; border-radius: 10px;
-      align-self: center;
-    }
-    #reflexion.off, #voixAuto.off, #voirBalises.off { opacity: .35; }
-
-    /* Bouton 🔊 sous chaque réponse */
     .lire {
-      align-self: flex-start;
-      background: none;
-      width: auto; height: auto;
-      border-radius: 8px;
-      font-size: 13px;
-      color: var(--muted);
-      padding: 2px 6px;
-      margin-top: -4px;
+      align-self: flex-start; background: none; border: none; color: var(--muted);
+      font-size: 13px; padding: 2px 6px; margin-top: -4px; border-radius: 8px;
     }
     .lire.joue { color: var(--accent); }
-
-    /* Bouton micro */
-    #micro { background: var(--card); }
-    #micro.rec { background: var(--err); animation: pulse 1s infinite; }
-
-    /* Bloc de réflexion de l'IA */
     .pensee {
-      align-self: flex-start;
-      max-width: 85%;
-      font-size: 13px;
-      color: var(--muted);
-      border-left: 2px solid #ffffff20;
-      padding: 2px 0 2px 10px;
-      white-space: pre-wrap;
-      max-height: 90px;
-      overflow: hidden;
-      position: relative;
+      align-self: flex-start; max-width: 85%; font-size: 13px; color: var(--muted);
+      border-left: 2px solid #ffffff20; padding: 2px 0 2px 10px; white-space: pre-wrap;
+      max-height: 90px; overflow: hidden;
     }
     .pensee.ouverte { max-height: none; }
     .pensee .titre { font-style: italic; margin-bottom: 4px; }
+
+    /* ---------- Zone de saisie ---------- */
+    form {
+      display: flex; gap: 8px;
+      padding: 10px 12px calc(env(safe-area-inset-bottom) + 10px);
+      border-top: 1px solid #ffffff10; background: var(--bg);
+    }
+    textarea {
+      flex: 1; background: var(--card); color: var(--text);
+      border: 1px solid #ffffff15; border-radius: 20px; padding: 10px 14px;
+      font-size: 16px; font-family: inherit; resize: none; max-height: 120px; outline: none;
+    }
+    .rond {
+      background: var(--accent); color: white; border: none; border-radius: 50%;
+      width: 42px; height: 42px; font-size: 20px; flex-shrink: 0; align-self: flex-end;
+    }
+    .rond:disabled { opacity: .35; }
+    #micro { background: var(--card); display: none; }
+    body.mode-dictee #micro { display: block; }
+    #micro.rec { background: var(--err); animation: pulse 1s infinite; }
+
+    /* ---------- Mode orbe (plein écran) ---------- */
+    #orbe {
+      position: fixed; inset: 0; z-index: 10;
+      background: radial-gradient(ellipse at 50% 40%, #161a26 0%, #07080c 70%);
+      display: none; flex-direction: column; align-items: center;
+      padding: calc(env(safe-area-inset-top) + 12px) 20px calc(env(safe-area-inset-bottom) + 20px);
+      -webkit-user-select: none; user-select: none;
+    }
+    body.mode-orbe #orbe { display: flex; }
+    .orbe-haut { width: 100%; display: flex; justify-content: space-between; align-items: center; }
+    .orbe-haut .titre { font-size: 15px; color: var(--muted); font-weight: 600; }
+    #orbeFermer {
+      background: #ffffff12; color: white; border: none;
+      width: 38px; height: 38px; border-radius: 50%; font-size: 18px;
+    }
+    #orbeCanvas { flex: 1; width: 100%; min-height: 0; touch-action: manipulation; }
+    #orbeEtat { font-size: 17px; font-weight: 600; margin-bottom: 10px; text-align: center; min-height: 24px; }
+    #orbeTexte {
+      font-size: 15px; color: var(--muted); text-align: center; line-height: 1.45;
+      max-width: 520px; min-height: 66px; max-height: 110px; overflow: hidden;
+      display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical;
+    }
+    #orbeTexte .moi { color: #9ec2ff; }
+    .orbe-aide { font-size: 12px; color: #ffffff50; margin-top: 12px; text-align: center; }
   </style>
 </head>
-<body>
+<body class="mode-ecrit">
   <header>
     <h1>Mon IA 🤖</h1>
     <select id="modele"></select>
-    <button id="voixAuto" title="Lecture automatique des réponses">🔊</button>
-    <button id="voirBalises" title="Afficher / masquer les balises vocales">🏷️</button>
-    <button id="reflexion" title="Réflexion activée / désactivée">🧠</button>
-    <button id="nouveau" title="Nouvelle conversation">🗑️</button>
+    <button class="outil" id="voirBalises" title="Afficher / masquer les balises vocales">🏷️</button>
+    <button class="outil" id="reflexion" title="Réflexion activée / désactivée">🧠</button>
+    <button class="outil" id="nouveau" title="Nouvelle conversation">🗑️</button>
   </header>
-  <div class="status" style="padding: 6px 16px 0;">
-    <span id="dot" class="dot wait"></span>
-    <span id="statusTxt">Connexion à l'IA…</span>
+  <div class="barre">
+    <div class="modes">
+      <button data-mode="ecrit">✍️ Écrit</button>
+      <button data-mode="dictee">🎤 Dictée</button>
+      <button data-mode="orbe">🔮 Orbe</button>
+    </div>
+    <div class="status">
+      <span id="dot" class="dot wait"></span>
+      <span id="statusTxt">Connexion…</span>
+    </div>
   </div>
 
   <div id="chat">
@@ -199,15 +190,30 @@
 
   <form id="form">
     <textarea id="saisie" rows="1" placeholder="Message…"></textarea>
-    <button id="micro" type="button" title="Parler">🎤</button>
-    <button id="envoyer" type="submit" disabled>↑</button>
+    <button class="rond" id="micro" type="button" title="Parler">🎤</button>
+    <button class="rond" id="envoyer" type="submit" disabled>↑</button>
   </form>
 
+  <!-- Mode orbe -->
+  <div id="orbe">
+    <div class="orbe-haut">
+      <span class="titre">🔮 Mon IA</span>
+      <button id="orbeFermer" title="Quitter le mode orbe">✕</button>
+    </div>
+    <canvas id="orbeCanvas"></canvas>
+    <div id="orbeEtat">Touche l'orbe pour commencer</div>
+    <div id="orbeTexte"></div>
+    <div class="orbe-aide">Touche l'orbe pour couper la parole ou envoyer tout de suite</div>
+  </div>
+
   <script>
-    // ⚙️ Adresse de ton IA (Tailscale + HTTPS)
-    const OLLAMA = 'https://starkiller.tailb063e7.ts.net';
+    // =====================================================================
+    // ⚙️ RÉGLAGES
+    // =====================================================================
+    const OLLAMA = 'https://starkiller.tailb063e7.ts.net';   // ton PC via Tailscale
+    const VOIX = OLLAMA + '/voix/tts';                        // Fish Audio (serveur voix)
+    const STT = OLLAMA + '/voix/stt';                         // Whisper (serveur voix)
     const MODELE_PAR_DEFAUT = 'gemma4:12b';
-    const VOIX = OLLAMA + '/voix/tts';   // serveur voix (Fish Audio) sur ton PC
 
     // Consigne donnée à l'IA avant chaque conversation
     const CONSIGNE = `Tu es une IA personnelle qui tourne en local sur le PC de ton utilisateur. Tu lui parles à l'oral : chacune de tes réponses est lue à voix haute par une voix de synthèse expressive (Fish Audio), qui sait jouer des émotions, des tons et des bruitages.
@@ -249,59 +255,122 @@ Exemples :
 [whispering] Approche, je vais te dire un secret.
 Franchement, c'est [emphasis] incroyable ce que tu as fait.`;
 
-    // Cache les balises [émotion] dans le chat (la voix, elle, les reçoit)
-    function sansBalises(t) {
-      return t.replace(/\[[^\]\n]{1,40}\](?!\()[ \t]*/g, '');
-    }
+    // Phrases que Whisper "invente" parfois quand il n'entend que du silence
+    const HALLUCINATIONS = /sous-titr|amara\.org|merci d'avoir regardé|abonnez-vous/i;
 
-    // Mode 🏷️ : balises visibles (en couleur) ou masquées
-    let voirBalises = false;
-    try { voirBalises = localStorage.getItem('voirBalises') === 'on'; } catch (e) {}
+    // =====================================================================
+    // ÉLÉMENTS DE LA PAGE & ÉTAT
+    // =====================================================================
+    const $ = id => document.getElementById(id);
+    const chat = $('chat'), form = $('form'), saisie = $('saisie');
+    const btnEnvoyer = $('envoyer'), btnMicro = $('micro'), selModele = $('modele');
+    const dot = $('dot'), statusTxt = $('statusTxt');
 
-    function echapper(t) {
-      return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    }
+    let historique = [];          // messages envoyés à l'IA
+    let enLigne = false;          // l'IA répond-elle ?
+    let enCours = false;          // une réponse est-elle en train d'arriver ?
+    let controleurIA = null;      // permet d'interrompre l'IA
+
+    function lirePref(cle, defaut) { try { return localStorage.getItem(cle) ?? defaut; } catch (e) { return defaut; } }
+    function ecrirePref(cle, val) { try { localStorage.setItem(cle, val); } catch (e) {} }
+
+    let voirBalises = lirePref('voirBalises', 'off') === 'on';
+    let reflexion = lirePref('reflexion', 'off') === 'on';
+
+    // =====================================================================
+    // AFFICHAGE
+    // =====================================================================
+    function sansBalises(t) { return t.replace(/\[[^\]\n]{1,40}\](?!\()[ \t]*/g, ''); }
+    function echapper(t) { return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 
     function afficherReponse(bulle, texte) {
       bulle.dataset.brut = texte;
       if (voirBalises) {
-        bulle.innerHTML = echapper(texte).replace(/\[[^\]\n]{1,40}\](?!\()/g,
-          m => '<span class="balise">' + m + '</span>');
+        bulle.innerHTML = echapper(texte).replace(/\[[^\]\n]{1,40}\](?!\()/g, m => '<span class="balise">' + m + '</span>');
       } else {
         bulle.textContent = sansBalises(texte);
       }
     }
 
-    // ---------- Voix (lecture des réponses, phrase par phrase) ----------
-    // On passe par l'AudioContext : une fois "débloqué" par un appui,
-    // l'iPhone accepte de jouer le son même s'il arrive quelques secondes après.
+    function ajouterBulle(classe, texte) {
+      const vide = $('vide');
+      if (vide) vide.remove();
+      const div = document.createElement('div');
+      div.className = 'msg ' + classe;
+      div.textContent = texte;
+      chat.appendChild(div);
+      defiler();
+      return div;
+    }
+    function defiler() { chat.scrollTop = chat.scrollHeight; }
+
+    function majBouton() {
+      btnEnvoyer.disabled = !enLigne || enCours || !saisie.value.trim();
+    }
+    saisie.addEventListener('input', () => {
+      saisie.style.height = 'auto';
+      saisie.style.height = saisie.scrollHeight + 'px';
+      majBouton();
+    });
+
+    // =====================================================================
+    // STATUT DE L'IA & MODÈLES
+    // =====================================================================
+    function setStatus(etat, texte) { dot.className = 'dot ' + etat; statusTxt.textContent = texte; }
+
+    async function verifierIA() {
+      try {
+        const r = await fetch(OLLAMA + '/api/tags', { cache: 'no-store' });
+        if (!r.ok) throw new Error(r.status);
+        const data = await r.json();
+        remplirModeles(data.models || []);
+        enLigne = true;
+        setStatus('ok', 'IA prête');
+      } catch (e) {
+        enLigne = false;
+        setStatus('err', 'IA injoignable');
+      }
+      majBouton();
+    }
+
+    function remplirModeles(models) {
+      const noms = models.map(m => m.name).sort();
+      if (noms.join() === [...selModele.options].map(o => o.value).join()) return;
+      const actuel = selModele.value || lirePref('modele', '');
+      selModele.innerHTML = '';
+      for (const n of noms) {
+        const o = document.createElement('option');
+        o.value = n; o.textContent = n;
+        selModele.appendChild(o);
+      }
+      let choix = noms.includes(actuel) ? actuel : (noms.includes(MODELE_PAR_DEFAUT) ? MODELE_PAR_DEFAUT : noms[0]);
+      if (choix) selModele.value = choix;
+    }
+    selModele.addEventListener('change', () => ecrirePref('modele', selModele.value));
+
+    // =====================================================================
+    // VOIX (lecture des réponses phrase par phrase, avec Fish Audio)
+    // =====================================================================
     let audioCtx = null;
-    let session = 0;            // change à chaque nouvelle lecture ou arrêt
-    let file = [];              // phrases en attente (promesses d'audio)
+    let sortieVoix = null;        // analyseur branché sur la voix de l'IA (pour l'orbe)
+    let session = 0;
+    let file = [];
     let lectureActive = false;
-    let fluxTermine = true;     // true quand il n'y aura plus de nouvelles phrases
+    let fluxTermine = true;
     let sourceEnCours = null;
     let boutonEnCours = null;
     let dernierFetch = Promise.resolve();
-    let erreurAffichee = false;
-
-    // ⏱️ Chronomètre de chaque échange
-    let mesure = null;        // { debut, premierMot, son, stt, sttServeur }
-    let mesureSTT = null;     // temps de transcription du dernier message vocal
-    function afficherMesure() {
-      if (!mesure || mesure.affichee) return;
-      mesure.affichee = true;
-      const s = ms => (ms / 1000).toFixed(1) + ' s';
-      const parts = [];
-      if (mesure.stt != null) parts.push('🎤 ' + s(mesure.stt) + ' (Whisper ' + mesure.sttServeur.toFixed(1) + ' s)');
-      if (mesure.premierMot != null) parts.push('🤖 ' + s(mesure.premierMot));
-      if (mesure.son != null) parts.push('🔊 ' + s(mesure.son - (mesure.premierMot || 0)));
-      if (mesure.son != null) parts.push('total ' + s(mesure.son + (mesure.stt || 0)));
-      if (parts.length) ajouterBulle('sys', '⏱️ ' + parts.join(' · '));
-    }
+    let erreurVoix = false;
+    let attentesFin = [];         // promesses qui attendent la fin de la voix
+    let surPremierSon = null;     // appelé quand la voix commence
 
     function debloquerAudio() {
-      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        sortieVoix = audioCtx.createAnalyser();
+        sortieVoix.fftSize = 512;
+        sortieVoix.connect(audioCtx.destination);
+      }
       if (audioCtx.state === 'suspended') audioCtx.resume();
     }
 
@@ -311,6 +380,13 @@ Franchement, c'est [emphasis] incroyable ce que tu as fait.`;
         boutonEnCours.textContent = '🔊 Écouter';
         boutonEnCours = null;
       }
+      const a = attentesFin; attentesFin = [];
+      a.forEach(f => f());
+    }
+
+    function voixOccupee() { return lectureActive || file.length > 0 || !fluxTermine; }
+    function attendreFinVoix() {
+      return new Promise(res => { if (!voixOccupee()) res(); else attentesFin.push(res); });
     }
 
     function arreterVoix() {
@@ -322,17 +398,15 @@ Franchement, c'est [emphasis] incroyable ce que tu as fait.`;
       finLecture();
     }
 
-    // Démarre une nouvelle lecture (les phrases arrivent ensuite avec ajouterPhrase)
     function nouvelleLecture(bouton) {
       arreterVoix();
       debloquerAudio();
       fluxTermine = false;
-      erreurAffichee = false;
+      erreurVoix = false;
       boutonEnCours = bouton || null;
       if (bouton) { bouton.classList.add('joue'); bouton.textContent = '⏹ Stop'; }
     }
 
-    // Enlève ce qui ne se lit pas bien à l'oral (markdown, liens, code…)
     function nettoyerPourVoix(t) {
       return t
         .replace(/```[\s\S]*?```/g, ' (bloc de code) ')
@@ -346,8 +420,7 @@ Franchement, c'est [emphasis] incroyable ce que tu as fait.`;
         .trim();
     }
 
-    // Découpe un texte en phrases d'au moins 20 caractères.
-    // Renvoie { phrases, reste } ; avec force=true, le reste est aussi renvoyé comme phrase.
+    // Découpe en phrases d'au moins 20 caractères
     function decouper(texte, force) {
       const phrases = [];
       const re = /[.!?…]+["»)]*\s+|\n+/g;
@@ -356,17 +429,13 @@ Franchement, c'est [emphasis] incroyable ce que tu as fait.`;
         const fin = m.index + m[0].length;
         const morceau = texte.slice(debut, fin);
         const blocsCode = (texte.slice(0, fin).match(/```/g) || []).length;
-        if (morceau.trim().length >= 20 && blocsCode % 2 === 0) {
-          phrases.push(morceau);
-          debut = fin;
-        }
+        if (morceau.trim().length >= 20 && blocsCode % 2 === 0) { phrases.push(morceau); debut = fin; }
       }
       let reste = texte.slice(debut);
       if (force && reste.trim()) { phrases.push(reste); reste = ''; }
       return { phrases, reste };
     }
 
-    // Demande l'audio d'une phrase au serveur voix (une demande à la fois, dans l'ordre)
     function demanderAudio(texte) {
       const p = dernierFetch.then(async () => {
         const r = await fetch(VOIX, {
@@ -375,8 +444,7 @@ Franchement, c'est [emphasis] incroyable ce que tu as fait.`;
           body: JSON.stringify({ texte })
         });
         if (!r.ok) throw new Error('Voix : erreur ' + r.status);
-        const donnees = await r.arrayBuffer();
-        return await audioCtx.decodeAudioData(donnees);
+        return await audioCtx.decodeAudioData(await r.arrayBuffer());
       });
       dernierFetch = p.catch(() => {});
       return p;
@@ -387,8 +455,8 @@ Franchement, c'est [emphasis] incroyable ce que tu as fait.`;
       if (!propre) return;
       const s = session;
       const p = demanderAudio(propre).catch(e => {
-        if (s === session && !erreurAffichee) {
-          erreurAffichee = true;
+        if (s === session && !erreurVoix) {
+          erreurVoix = true;
           ajouterBulle('sys', '🔇 ' + e.message + ' (serveur voix lancé sur le PC ?)');
         }
         return null;
@@ -406,11 +474,11 @@ Franchement, c'est [emphasis] incroyable ce que tu as fait.`;
       return new Promise(resolve => {
         const src = audioCtx.createBufferSource();
         src.buffer = buffer;
-        src.connect(audioCtx.destination);
+        src.connect(sortieVoix);
         src.onended = () => { if (sourceEnCours === src) sourceEnCours = null; resolve(); };
         sourceEnCours = src;
         src.start();
-        if (mesure && mesure.son == null) { mesure.son = Date.now() - mesure.debut; afficherMesure(); }
+        if (surPremierSon) { const f = surPremierSon; surPremierSon = null; f(); }
       });
     }
 
@@ -426,7 +494,6 @@ Franchement, c'est [emphasis] incroyable ce que tu as fait.`;
       if (fluxTermine) finLecture();
     }
 
-    // Relire une réponse entière (bouton "🔊 Écouter")
     function lireTexte(texte, bouton) {
       nouvelleLecture(bouton);
       for (const p of decouper(texte, true).phrases) ajouterPhrase(p);
@@ -446,178 +513,51 @@ Franchement, c'est [emphasis] incroyable ce que tu as fait.`;
       return b;
     }
 
-    const chat = document.getElementById('chat');
-    const vide = document.getElementById('vide');
-    const form = document.getElementById('form');
-    const saisie = document.getElementById('saisie');
-    const btnEnvoyer = document.getElementById('envoyer');
-    const selModele = document.getElementById('modele');
-    const dot = document.getElementById('dot');
-    const statusTxt = document.getElementById('statusTxt');
-
-    let historique = [];      // messages envoyés à l'IA
-    let enLigne = false;
-    let enCours = false;
-
-    // ---------- Statut de l'IA ----------
-    function setStatus(etat, texte) {
-      dot.className = 'dot ' + etat;
-      statusTxt.textContent = texte;
-    }
-
-    async function verifierIA() {
-      try {
-        const r = await fetch(OLLAMA + '/api/tags', { cache: 'no-store' });
-        if (!r.ok) throw new Error(r.status);
-        const data = await r.json();
-        remplirModeles(data.models || []);
-        enLigne = true;
-        setStatus('ok', 'IA prête');
-      } catch (e) {
-        enLigne = false;
-        setStatus('err', 'IA injoignable (PC éteint ou Tailscale coupé ?)');
-      }
-      majBouton();
-    }
-
-    function remplirModeles(models) {
-      const noms = models.map(m => m.name).sort();
-      const actuel = selModele.value;
-      if (noms.join() === [...selModele.options].map(o => o.value).join()) return;
-
-      selModele.innerHTML = '';
-      for (const n of noms) {
-        const o = document.createElement('option');
-        o.value = n; o.textContent = n;
-        selModele.appendChild(o);
-      }
-      let choix = actuel;
-      try { choix = choix || localStorage.getItem('modele'); } catch (e) {}
-      if (!noms.includes(choix)) choix = noms.includes(MODELE_PAR_DEFAUT) ? MODELE_PAR_DEFAUT : noms[0];
-      if (choix) selModele.value = choix;
-    }
-
-    // ---------- Bouton réflexion (🧠) ----------
-    const btnReflexion = document.getElementById('reflexion');
-    let reflexion = true;
-    try { reflexion = localStorage.getItem('reflexion') !== 'off'; } catch (e) {}
-    function majReflexion() {
-      btnReflexion.classList.toggle('off', !reflexion);
-    }
-    majReflexion();
-    btnReflexion.addEventListener('click', () => {
-      reflexion = !reflexion;
-      try { localStorage.setItem('reflexion', reflexion ? 'on' : 'off'); } catch (e) {}
-      majReflexion();
-      ajouterBulle('sys', reflexion ? '🧠 Réflexion activée (plus lent, plus malin)' : '⚡ Réflexion désactivée (réponses rapides)');
-    });
-
-    // ---------- Bouton balises (🏷️) ----------
-    const btnBalises = document.getElementById('voirBalises');
-    function majBalises() { btnBalises.classList.toggle('off', !voirBalises); }
-    majBalises();
-    btnBalises.addEventListener('click', () => {
-      voirBalises = !voirBalises;
-      try { localStorage.setItem('voirBalises', voirBalises ? 'on' : 'off'); } catch (e) {}
-      majBalises();
-      // Réaffiche toutes les réponses déjà présentes
-      document.querySelectorAll('.msg.ai[data-brut]').forEach(b => afficherReponse(b, b.dataset.brut));
-      ajouterBulle('sys', voirBalises ? '🏷️ Balises visibles' : '🏷️ Balises masquées');
-    });
-
-    // ---------- Bouton lecture auto (🔊) ----------
-    const btnVoixAuto = document.getElementById('voixAuto');
-    let voixAuto = true;
-    try { voixAuto = localStorage.getItem('voixAuto') !== 'off'; } catch (e) {}
-    function majVoixAuto() { btnVoixAuto.classList.toggle('off', !voixAuto); }
-    majVoixAuto();
-    btnVoixAuto.addEventListener('click', () => {
-      debloquerAudio();
-      voixAuto = !voixAuto;
-      if (!voixAuto) arreterVoix();
-      try { localStorage.setItem('voixAuto', voixAuto ? 'on' : 'off'); } catch (e) {}
-      majVoixAuto();
-      ajouterBulle('sys', voixAuto ? '🔊 Lecture automatique activée' : '🔇 Lecture automatique désactivée');
-    });
-
-    selModele.addEventListener('change', () => {
-      try { localStorage.setItem('modele', selModele.value); } catch (e) {}
-    });
-
-    // ---------- Affichage ----------
-    function ajouterBulle(classe, texte) {
-      if (vide) vide.remove();
-      const div = document.createElement('div');
-      div.className = 'msg ' + classe;
-      div.textContent = texte;
-      chat.appendChild(div);
-      defiler();
-      return div;
-    }
-
-    function defiler() {
-      chat.scrollTop = chat.scrollHeight;
-    }
-
-    function majBouton() {
-      btnEnvoyer.disabled = !enLigne || enCours || !saisie.value.trim();
-    }
-
-    // Agrandit la zone de saisie selon le texte
-    saisie.addEventListener('input', () => {
-      saisie.style.height = 'auto';
-      saisie.style.height = saisie.scrollHeight + 'px';
-      majBouton();
-    });
-
-    // ---------- Envoi d'un message ----------
-    form.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const texte = saisie.value.trim();
+    // =====================================================================
+    // ENVOI D'UN MESSAGE À L'IA
+    // options : voix (lire la réponse), onTexte(texte), onPremierSon()
+    // =====================================================================
+    async function envoyerMessage(texte, options = {}) {
       if (!texte || !enLigne || enCours) return;
-      debloquerAudio();   // l'appui sur "envoyer" autorise le son pour la suite
-      arreterVoix();
-      mesure = { debut: Date.now(), ...(mesureSTT || {}) };
-      mesureSTT = null;
+      const { voix = false, onTexte = null, onPremierSon = null, sansReflexion = false } = options;
 
-      saisie.value = '';
-      saisie.style.height = 'auto';
+      debloquerAudio();
+      arreterVoix();
       ajouterBulle('user', texte);
       historique.push({ role: 'user', content: texte });
 
       enCours = true;
       majBouton();
-      const bulle = ajouterBulle('ai thinking', 'Réfléchit…');
-      let reponse = '';
-      let pensee = '';
-      let blocPensee = null;
-      let boutonLire = null;   // bouton 🔊 de cette réponse
-      let aLire = '';          // texte reçu pas encore envoyé à la voix
-      const voixActive = () => voixAuto && boutonLire && boutonEnCours === boutonLire;
-      const debut = Date.now();
+      surPremierSon = onPremierSon;
+      controleurIA = new AbortController();
 
-      // Compteur de secondes pendant que l'IA réfléchit
+      const bulle = ajouterBulle('ai thinking', 'Réfléchit…');
+      const debut = Date.now();
+      let reponse = '', pensee = '', blocPensee = null, boutonLire = null, aLire = '';
+      const voixActive = () => voix && boutonLire && boutonEnCours === boutonLire;
+      const penser = reflexion && !sansReflexion;
+
       const chrono = setInterval(() => {
         if (!reponse) bulle.textContent = 'Réfléchit… ' + Math.round((Date.now() - debut) / 1000) + ' s';
       }, 1000);
 
-      async function requete(avecOptionReflexion) {
+      const requete = avecThink => {
         const corps = {
           model: selModele.value,
           messages: [{ role: 'system', content: CONSIGNE }, ...historique],
           stream: true
         };
-        if (avecOptionReflexion) corps.think = reflexion;
+        if (avecThink) corps.think = penser;
         return fetch(OLLAMA + '/api/chat', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(corps)
+          body: JSON.stringify(corps),
+          signal: controleurIA.signal
         });
-      }
+      };
 
       try {
         let r = await requete(true);
-        // Certains modèles ne gèrent pas l'option de réflexion : on réessaie sans
         if (!r.ok) {
           const txt = await r.text();
           if (/think/i.test(txt)) r = await requete(false);
@@ -625,7 +565,6 @@ Franchement, c'est [emphasis] incroyable ce que tu as fait.`;
         }
         if (!r.ok) throw new Error('Erreur ' + r.status + ' : ' + await r.text());
 
-        // Lecture de la réponse au fur et à mesure (une ligne JSON par morceau)
         const lecteur = r.body.getReader();
         const decodeur = new TextDecoder();
         let tampon = '';
@@ -641,10 +580,9 @@ Franchement, c'est [emphasis] incroyable ce que tu as fait.`;
             const morceau = JSON.parse(ligne);
             if (morceau.error) throw new Error(morceau.error);
 
-            // Réflexion de l'IA, affichée en petit au-dessus de la réponse
-            const bouPensee = morceau.message?.thinking || '';
-            if (bouPensee) {
-              pensee += bouPensee;
+            const boutPensee = morceau.message?.thinking || '';
+            if (boutPensee) {
+              pensee += boutPensee;
               if (!blocPensee) {
                 blocPensee = document.createElement('div');
                 blocPensee.className = 'pensee';
@@ -656,9 +594,8 @@ Franchement, c'est [emphasis] incroyable ce que tu as fait.`;
                 };
                 chat.insertBefore(blocPensee, bulle);
               }
-              const corps = blocPensee.querySelector('.corps');
-              // Tant que c'est replié, on montre la fin de la réflexion
-              corps.textContent = blocPensee.classList.contains('ouverte') ? pensee : pensee.slice(-300);
+              blocPensee.querySelector('.corps').textContent =
+                blocPensee.classList.contains('ouverte') ? pensee : pensee.slice(-300);
               defiler();
             }
 
@@ -667,14 +604,12 @@ Franchement, c'est [emphasis] incroyable ce que tu as fait.`;
               reponse += bout;
               bulle.classList.remove('thinking');
               afficherReponse(bulle, reponse);
+              if (onTexte) onTexte(reponse);
 
-              // Dès les premiers mots : bouton 🔊 + début de la lecture auto
-              if (mesure && mesure.premierMot == null) mesure.premierMot = Date.now() - mesure.debut;
               if (!boutonLire) {
                 boutonLire = ajouterBoutonLire(() => reponse, bulle);
-                if (voixAuto) nouvelleLecture(boutonLire);
+                if (voix) nouvelleLecture(boutonLire);
               }
-              // Chaque phrase terminée part tout de suite en voix
               if (voixActive()) {
                 aLire += bout;
                 const d = decouper(aLire, false);
@@ -687,47 +622,53 @@ Franchement, c'est [emphasis] incroyable ce que tu as fait.`;
         }
 
         historique.push({ role: 'assistant', content: reponse });
-        if (!reponse) {
-          bulle.textContent = '(réponse vide)';
-        } else if (voixActive()) {
-          // Envoie la dernière phrase et signale que c'est fini
+        if (!reponse) bulle.textContent = '(réponse vide)';
+        else if (voixActive()) {
           for (const p of decouper(aLire, true).phrases) ajouterPhrase(p);
-          aLire = '';
           finFlux();
-        } else {
-          afficherMesure();
         }
       } catch (err) {
-        bulle.classList.remove('thinking');
-        bulle.className = 'msg sys';
-        bulle.textContent = '⚠️ ' + err.message;
-        historique.pop(); // retire le message qui a échoué
+        if (err.name === 'AbortError') {
+          // Interrompu volontairement : on garde ce qui a déjà été dit
+          if (reponse) historique.push({ role: 'assistant', content: reponse });
+          else { bulle.className = 'msg sys'; bulle.textContent = '(interrompu)'; }
+        } else {
+          bulle.className = 'msg sys';
+          bulle.textContent = '⚠️ ' + err.message;
+          historique.pop();
+          verifierIA();
+        }
         if (voixActive()) finFlux();
-        verifierIA();
       } finally {
         clearInterval(chrono);
         if (blocPensee) {
-          const s = Math.round((Date.now() - debut) / 1000);
-          blocPensee.querySelector('.titre').textContent = '💭 A réfléchi ' + s + ' s (touche pour tout voir)';
+          blocPensee.querySelector('.titre').textContent =
+            '💭 A réfléchi ' + Math.round((Date.now() - debut) / 1000) + ' s (touche pour tout voir)';
         }
+        surPremierSon = null;
+        controleurIA = null;
         enCours = false;
         majBouton();
       }
+    }
+
+    function interrompreIA() {
+      if (controleurIA) controleurIA.abort();
+      arreterVoix();
+    }
+
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      const texte = saisie.value.trim();
+      if (!texte || !enLigne || enCours) return;
+      saisie.value = '';
+      saisie.style.height = 'auto';
+      envoyerMessage(texte, { voix: false });
     });
 
-    // ---------- Micro (🎤 → Whisper sur ton PC) ----------
-    const btnMicro = document.getElementById('micro');
-    const STT = OLLAMA + '/voix/stt';
-    let enregistreur = null;
-    let morceauxAudio = [];
-    let fluxMicro = null;
-    let debutEnr = 0;
-    let chronoEnr = null;
-    const placeholderNormal = saisie.placeholder;
-
-    // Phrases que Whisper "invente" parfois quand il n'entend que du silence
-    const HALLUCINATIONS = /sous-titr|amara\.org|merci d'avoir regardé|abonnez-vous/i;
-
+    // =====================================================================
+    // MICRO & TRANSCRIPTION (Whisper sur ton PC)
+    // =====================================================================
     function typeAudioSupporte() {
       if (!window.MediaRecorder) return '';
       for (const t of ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm']) {
@@ -736,90 +677,375 @@ Franchement, c'est [emphasis] incroyable ce que tu as fait.`;
       return '';
     }
 
-    function finEnregistrementUI() {
-      clearInterval(chronoEnr);
-      btnMicro.classList.remove('rec');
-      btnMicro.textContent = '🎤';
-      saisie.placeholder = placeholderNormal;
+    async function ouvrirMicro() {
+      return navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+      });
     }
 
-    async function demarrerEnregistrement() {
-      try {
-        fluxMicro = await navigator.mediaDevices.getUserMedia({ audio: true });
-      } catch (e) {
-        ajouterBulle('sys', '🎤 Accès au micro refusé (' + e.message + ')');
-        return;
-      }
+    function creerEnregistreur(flux) {
       const type = typeAudioSupporte();
-      enregistreur = new MediaRecorder(fluxMicro, type ? { mimeType: type } : undefined);
-      morceauxAudio = [];
-      enregistreur.ondataavailable = e => { if (e.data && e.data.size) morceauxAudio.push(e.data); };
-      enregistreur.onstop = envoyerEnregistrement;
-      enregistreur.start();
-      debutEnr = Date.now();
-      btnMicro.classList.add('rec');
-      btnMicro.textContent = '⏹';
-      saisie.placeholder = '🎙️ Je t\'écoute… appuie sur ⏹ pour envoyer';
-      chronoEnr = setInterval(() => {
-        saisie.placeholder = '🎙️ Je t\'écoute… ' + Math.round((Date.now() - debutEnr) / 1000) + ' s (⏹ pour envoyer)';
-      }, 1000);
+      const rec = new MediaRecorder(flux, type ? { mimeType: type } : undefined);
+      const morceaux = [];
+      rec.ondataavailable = e => { if (e.data && e.data.size) morceaux.push(e.data); };
+      rec.recupererAudio = () => {
+        const t = (rec.mimeType || 'audio/mp4').split(';')[0];
+        return new Blob(morceaux, { type: t });
+      };
+      return rec;
     }
 
-    async function envoyerEnregistrement() {
-      if (fluxMicro) fluxMicro.getTracks().forEach(t => t.stop());
-      finEnregistrementUI();
-      const type = (enregistreur.mimeType || 'audio/mp4').split(';')[0];
-      const audio = new Blob(morceauxAudio, { type });
-      if (Date.now() - debutEnr < 600 || audio.size < 1000) {
-        ajouterBulle('sys', '🎤 Trop court, réessaie');
-        return;
-      }
-
-      btnMicro.textContent = '⏳';
-      btnMicro.disabled = true;
-      saisie.placeholder = '✍️ Transcription…';
-      try {
-        const t0 = Date.now();
-        const r = await fetch(STT, {
-          method: 'POST',
-          headers: { 'Content-Type': type },
-          body: audio
-        });
-        if (!r.ok) throw new Error('erreur ' + r.status);
-        const { texte, duree } = await r.json();
-        mesureSTT = { stt: Date.now() - t0, sttServeur: duree || 0 };
-        if (!texte || HALLUCINATIONS.test(texte)) {
-          ajouterBulle('sys', '🎤 Je n\'ai rien entendu, réessaie');
-          return;
-        }
-        // Envoie directement le texte reconnu à l'IA
-        saisie.value = texte;
-        majBouton();
-        if (form.requestSubmit) form.requestSubmit();
-        else form.dispatchEvent(new Event('submit', { cancelable: true }));
-      } catch (e) {
-        ajouterBulle('sys', '🎤 Transcription impossible : ' + e.message + ' (serveur voix lancé sur le PC ?)');
-      } finally {
-        btnMicro.textContent = '🎤';
-        btnMicro.disabled = false;
-        saisie.placeholder = placeholderNormal;
-      }
+    async function transcrire(audio) {
+      const r = await fetch(STT, {
+        method: 'POST',
+        headers: { 'Content-Type': audio.type || 'audio/mp4' },
+        body: audio
+      });
+      if (!r.ok) throw new Error('erreur ' + r.status);
+      const { texte } = await r.json();
+      if (!texte || HALLUCINATIONS.test(texte)) return '';
+      return texte;
     }
 
-    btnMicro.addEventListener('click', () => {
+    // ---------- Mode dictée : 🎤 → texte → réponse écrite ----------
+    let dictee = null;   // { flux, rec, debut, chrono }
+    const placeholderNormal = saisie.placeholder;
+
+    btnMicro.addEventListener('click', async () => {
       debloquerAudio();
-      if (enregistreur && enregistreur.state === 'recording') {
-        enregistreur.stop();
-        return;
-      }
+      if (dictee) { dictee.rec.stop(); return; }
       if (enCours) return;
       if (!enLigne) { ajouterBulle('sys', '🎤 L\'IA est injoignable pour l\'instant'); return; }
       arreterVoix();
-      demarrerEnregistrement();
+
+      let flux;
+      try { flux = await ouvrirMicro(); }
+      catch (e) { ajouterBulle('sys', '🎤 Accès au micro refusé (' + e.message + ')'); return; }
+
+      const rec = creerEnregistreur(flux);
+      dictee = { flux, rec, debut: Date.now() };
+      btnMicro.classList.add('rec');
+      btnMicro.textContent = '⏹';
+      dictee.chrono = setInterval(() => {
+        saisie.placeholder = '🎙️ Je t\'écoute… ' + Math.round((Date.now() - dictee.debut) / 1000) + ' s (⏹ pour envoyer)';
+      }, 300);
+
+      rec.onstop = async () => {
+        const { debut, chrono } = dictee;
+        flux.getTracks().forEach(t => t.stop());
+        clearInterval(chrono);
+        dictee = null;
+        btnMicro.classList.remove('rec');
+        const audio = rec.recupererAudio();
+        if (Date.now() - debut < 600 || audio.size < 1000) {
+          btnMicro.textContent = '🎤';
+          saisie.placeholder = placeholderNormal;
+          ajouterBulle('sys', '🎤 Trop court, réessaie');
+          return;
+        }
+        btnMicro.textContent = '⏳';
+        btnMicro.disabled = true;
+        saisie.placeholder = '✍️ Transcription…';
+        try {
+          const texte = await transcrire(audio);
+          if (!texte) ajouterBulle('sys', '🎤 Je n\'ai rien entendu, réessaie');
+          else envoyerMessage(texte, { voix: false });
+        } catch (e) {
+          ajouterBulle('sys', '🎤 Transcription impossible : ' + e.message + ' (serveur voix lancé sur le PC ?)');
+        } finally {
+          btnMicro.textContent = '🎤';
+          btnMicro.disabled = false;
+          saisie.placeholder = placeholderNormal;
+        }
+      };
+      rec.start();
     });
 
-    // ---------- Nouvelle conversation ----------
-    document.getElementById('nouveau').addEventListener('click', () => {
+    // =====================================================================
+    // MODE ORBE : conversation vocale mains libres
+    // =====================================================================
+    const orbeCanvas = $('orbeCanvas'), orbeEtatEl = $('orbeEtat'), orbeTexteEl = $('orbeTexte');
+    let orbeActif = false;       // la boucle de conversation tourne
+    let orbeEtat = 'repos';      // repos | ecoute | transcription | reflexion | parle
+    let ecoute = null;           // écoute en cours (micro + détection de silence)
+    let niveauMicro = 0;
+
+    const LIBELLES = {
+      repos: 'Touche l\'orbe pour parler',
+      ecoute: 'Je t\'écoute…',
+      transcription: 'J\'ai compris…',
+      reflexion: 'Je réfléchis…',
+      parle: ''
+    };
+
+    function changerEtatOrbe(etat) {
+      orbeEtat = etat;
+      orbeEtatEl.textContent = LIBELLES[etat];
+    }
+
+    function texteOrbe(html) { orbeTexteEl.innerHTML = html; }
+
+    // Écoute jusqu'à ce que tu te taises (≈1,2 s de silence), puis transcrit.
+    // Renvoie le texte, ou null si rien n'a été dit / écoute annulée.
+    async function ecouterJusquAuSilence() {
+      let flux;
+      try { flux = await ouvrirMicro(); }
+      catch (e) { texteOrbe('🎤 Accès au micro refusé'); return null; }
+      debloquerAudio();
+
+      const source = audioCtx.createMediaStreamSource(flux);
+      const analyseur = audioCtx.createAnalyser();
+      analyseur.fftSize = 1024;
+      source.connect(analyseur);
+      // Branché sur une sortie muette : sinon Safari peut ne pas analyser le son
+      const muet = audioCtx.createGain();
+      muet.gain.value = 0;
+      analyseur.connect(muet);
+      muet.connect(audioCtx.destination);
+      const donnees = new Float32Array(analyseur.fftSize);
+      const rec = creerEnregistreur(flux);
+      rec.start(100);
+
+      return new Promise(resolve => {
+        const debut = Date.now();
+        let bruitFond = 0, nbCalib = 0, parole = false, debutParole = 0, dernierSon = 0, fini = false;
+
+        const finir = envoyer => {
+          if (fini) return;
+          fini = true;
+          clearInterval(minuteur);
+          ecoute = null;
+          rec.onstop = async () => {
+            flux.getTracks().forEach(t => t.stop());
+            source.disconnect();
+            muet.disconnect();
+            niveauMicro = 0;
+            if (!envoyer || !parole) return resolve(null);
+            changerEtatOrbe('transcription');
+            try {
+              const texte = await transcrire(rec.recupererAudio());
+              resolve(texte || null);
+            } catch (e) {
+              texteOrbe('🎤 Transcription impossible (serveur voix lancé ?)');
+              resolve(null);
+            }
+          };
+          rec.stop();
+        };
+        ecoute = { finir, aParle: () => parole };
+
+        const minuteur = setInterval(() => {
+          analyseur.getFloatTimeDomainData(donnees);
+          let somme = 0;
+          for (let i = 0; i < donnees.length; i++) somme += donnees[i] * donnees[i];
+          const rms = Math.sqrt(somme / donnees.length);
+          niveauMicro = rms;
+          const maintenant = Date.now();
+          const t = maintenant - debut;
+
+          // Les 400 premières ms servent à mesurer le bruit de fond
+          if (t < 400) { bruitFond = (bruitFond * nbCalib + rms) / (++nbCalib); return; }
+          const seuil = Math.max(0.015, bruitFond * 3);
+
+          if (rms > seuil) {
+            if (!parole) { parole = true; debutParole = maintenant; }
+            dernierSon = maintenant;
+          }
+          if (parole && maintenant - dernierSon > 1200 && maintenant - debutParole > 400) finir(true);
+          else if (!parole && t > 12000) finir(false);   // rien dit pendant 12 s → pause
+          else if (t > 60000) finir(true);               // limite de 1 minute
+        }, 50);
+      });
+    }
+
+    async function boucleOrbe() {
+      while (orbeActif) {
+        changerEtatOrbe('ecoute');
+        const texte = await ecouterJusquAuSilence();
+        if (!orbeActif) return;
+        if (!texte) { orbeActif = false; changerEtatOrbe('repos'); return; }
+
+        texteOrbe('<span class="moi">' + echapper(texte) + '</span>');
+        changerEtatOrbe('reflexion');
+        await envoyerMessage(texte, {
+          voix: true,
+          sansReflexion: true,
+          onTexte: r => texteOrbe(echapper(sansBalises(r).slice(-260))),
+          onPremierSon: () => { if (orbeActif) changerEtatOrbe('parle'); }
+        });
+        await attendreFinVoix();
+      }
+    }
+
+    function demarrerOrbe() {
+      if (!enLigne) { texteOrbe('L\'IA est injoignable (PC éteint ou Tailscale coupé ?)'); return; }
+      debloquerAudio();
+      orbeActif = true;
+      boucleOrbe();
+    }
+
+    // Toucher l'orbe : démarrer / envoyer tout de suite / couper la parole
+    orbeCanvas.addEventListener('click', () => {
+      debloquerAudio();
+      if (!orbeActif) { demarrerOrbe(); return; }
+      if (orbeEtat === 'ecoute' && ecoute) {
+        ecoute.finir(ecoute.aParle());
+        return;
+      }
+      if (orbeEtat === 'reflexion' || orbeEtat === 'parle') {
+        interrompreIA();   // la boucle reprend l'écoute toute seule
+      }
+    });
+
+    function quitterOrbe() {
+      orbeActif = false;
+      if (ecoute) ecoute.finir(false);
+      interrompreIA();
+      changerEtatOrbe('repos');
+      texteOrbe('');
+      changerMode(lirePref('dernierModeTexte', 'ecrit'));
+    }
+    $('orbeFermer').addEventListener('click', quitterOrbe);
+
+    // ---------- Dessin de l'orbe ----------
+    const ctx2d = orbeCanvas.getContext('2d');
+    const COULEURS = {
+      repos:         [[90, 110, 160], [40, 50, 90]],
+      ecoute:        [[80, 210, 255], [60, 110, 255]],
+      transcription: [[150, 130, 255], [90, 70, 220]],
+      reflexion:     [[170, 120, 255], [90, 50, 200]],
+      parle:         [[255, 130, 190], [255, 150, 80]]
+    };
+    let couleurA = [90, 110, 160], couleurB = [40, 50, 90];
+    let niveau = 0, temps = 0;
+    const donneesSortie = new Float32Array(512);
+
+    function niveauVoixIA() {
+      if (!sortieVoix || !sourceEnCours) return 0;
+      sortieVoix.getFloatTimeDomainData(donneesSortie);
+      let s = 0;
+      for (let i = 0; i < donneesSortie.length; i++) s += donneesSortie[i] * donneesSortie[i];
+      return Math.sqrt(s / donneesSortie.length);
+    }
+
+    let animationOrbe = false;
+    function lancerAnimationOrbe() {
+      if (animationOrbe) return;
+      animationOrbe = true;
+      requestAnimationFrame(dessinerOrbe);
+    }
+    function dessinerOrbe() {
+      if (!document.body.classList.contains('mode-orbe')) { animationOrbe = false; return; }
+      requestAnimationFrame(dessinerOrbe);
+
+      const dpr = window.devicePixelRatio || 1;
+      const w = orbeCanvas.clientWidth, h = orbeCanvas.clientHeight;
+      if (orbeCanvas.width !== Math.round(w * dpr) || orbeCanvas.height !== Math.round(h * dpr)) {
+        orbeCanvas.width = Math.round(w * dpr);
+        orbeCanvas.height = Math.round(h * dpr);
+      }
+      ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx2d.clearRect(0, 0, w, h);
+
+      temps += 1 / 60;
+      // Niveau sonore visé selon l'état
+      let cible;
+      if (orbeEtat === 'ecoute') cible = Math.min(1, niveauMicro * 9);
+      else if (orbeEtat === 'parle') cible = Math.min(1, niveauVoixIA() * 6);
+      else if (orbeEtat === 'reflexion' || orbeEtat === 'transcription') cible = 0.18 + 0.12 * Math.sin(temps * 3);
+      else cible = 0.05 + 0.04 * Math.sin(temps * 1.2);
+      niveau += (cible - niveau) * (cible > niveau ? 0.35 : 0.12);
+
+      // Couleurs qui glissent doucement vers celles de l'état
+      const [ca, cb] = COULEURS[orbeEtat];
+      for (let i = 0; i < 3; i++) {
+        couleurA[i] += (ca[i] - couleurA[i]) * 0.06;
+        couleurB[i] += (cb[i] - couleurB[i]) * 0.06;
+      }
+      const rgb = (c, a) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
+
+      const cx = w / 2, cy = h / 2;
+      const R = Math.min(w, h) * 0.24 * (1 + niveau * 0.15);
+      const vitesse = orbeEtat === 'reflexion' ? 2.2 : 1;
+
+      // Halo
+      const halo = ctx2d.createRadialGradient(cx, cy, R * 0.5, cx, cy, Math.min(R * 1.9, Math.min(w, h) * 0.5));
+      halo.addColorStop(0, rgb(couleurA, 0.25 + niveau * 0.25));
+      halo.addColorStop(1, rgb(couleurB, 0));
+      ctx2d.fillStyle = halo;
+      ctx2d.beginPath();
+      ctx2d.arc(cx, cy, Math.min(w, h) * 0.5, 0, Math.PI * 2);
+      ctx2d.fill();
+
+      // Trois couches douces qui ondulent et se superposent
+      ctx2d.globalCompositeOperation = 'lighter';
+      for (let couche = 0; couche < 3; couche++) {
+        const phase = couche * 2.1;
+        const amp = 0.025 + niveau * (0.075 + couche * 0.02);
+        ctx2d.beginPath();
+        const N = 90;
+        for (let i = 0; i <= N; i++) {
+          const a = (i / N) * Math.PI * 2;
+          const r = R * (1
+            + amp * Math.sin(2 * a + temps * 1.3 * vitesse + phase)
+            + amp * 0.7 * Math.sin(3 * a - temps * 1.9 * vitesse + phase * 1.3)
+            + amp * 0.4 * Math.sin(5 * a + temps * 2.6 * vitesse - phase));
+          const x = cx + r * Math.cos(a), y = cy + r * Math.sin(a);
+          if (i === 0) ctx2d.moveTo(x, y); else ctx2d.lineTo(x, y);
+        }
+        ctx2d.closePath();
+        const g = ctx2d.createRadialGradient(cx - R * 0.3, cy - R * 0.35, R * 0.05, cx, cy, R * 1.2);
+        g.addColorStop(0, rgb([255, 255, 255], 0.32 - couche * 0.08));
+        g.addColorStop(0.4, rgb(couleurA, 0.42));
+        g.addColorStop(1, rgb(couleurB, 0.3));
+        ctx2d.fillStyle = g;
+        ctx2d.fill();
+      }
+      ctx2d.globalCompositeOperation = 'source-over';
+    }
+
+    // =====================================================================
+    // CHANGEMENT DE MODE
+    // =====================================================================
+    function changerMode(mode) {
+      document.body.classList.remove('mode-ecrit', 'mode-dictee', 'mode-orbe');
+      document.body.classList.add('mode-' + mode);
+      document.querySelectorAll('.modes button').forEach(b => b.classList.toggle('actif', b.dataset.mode === mode));
+      if (mode !== 'orbe') ecrirePref('dernierModeTexte', mode);
+      if (mode === 'orbe') {
+        if (!orbeActif) changerEtatOrbe('repos');
+        lancerAnimationOrbe();
+      }
+    }
+    document.querySelectorAll('.modes button').forEach(b =>
+      b.addEventListener('click', () => changerMode(b.dataset.mode)));
+
+    // =====================================================================
+    // BOUTONS DE L'EN-TÊTE
+    // =====================================================================
+    const btnBalises = $('voirBalises'), btnReflexion = $('reflexion');
+    function majOutils() {
+      btnBalises.classList.toggle('off', !voirBalises);
+      btnReflexion.classList.toggle('off', !reflexion);
+    }
+    majOutils();
+
+    btnBalises.addEventListener('click', () => {
+      voirBalises = !voirBalises;
+      ecrirePref('voirBalises', voirBalises ? 'on' : 'off');
+      majOutils();
+      document.querySelectorAll('.msg.ai[data-brut]').forEach(b => afficherReponse(b, b.dataset.brut));
+      ajouterBulle('sys', voirBalises ? '🏷️ Balises visibles' : '🏷️ Balises masquées');
+    });
+
+    btnReflexion.addEventListener('click', () => {
+      reflexion = !reflexion;
+      ecrirePref('reflexion', reflexion ? 'on' : 'off');
+      majOutils();
+      ajouterBulle('sys', reflexion ? '🧠 Réflexion activée (plus lent, plus malin)' : '⚡ Réflexion désactivée (réponses rapides)');
+    });
+
+    $('nouveau').addEventListener('click', () => {
       if (enCours) return;
       arreterVoix();
       historique = [];
@@ -827,12 +1053,13 @@ Franchement, c'est [emphasis] incroyable ce que tu as fait.`;
       ajouterBulle('sys', 'Nouvelle conversation');
     });
 
-    // ---------- Démarrage ----------
+    // =====================================================================
+    // DÉMARRAGE
+    // =====================================================================
+    changerMode(lirePref('dernierModeTexte', 'ecrit'));
     verifierIA();
     setInterval(() => { if (!enCours) verifierIA(); }, 10000);
-    document.addEventListener('visibilitychange', () => {
-      if (!document.hidden) verifierIA();
-    });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) verifierIA(); });
   </script>
 </body>
 </html>
